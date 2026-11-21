@@ -146,9 +146,9 @@ repository per service (`<namespace>/luna-dashboard`, `…/luna-pages`, …; pos
 
 ```sh
 docker login
-node dockerhub.mjs shibisty 0.3.1                      # every image as :0.3.1
-node dockerhub.mjs shibisty 0.3.1 pages forms --build  # build two, then push them
-node dockerhub.mjs shibisty 0.3.1 --latest --dry       # :latest too; only show the commands
+node dockerhub.mjs alexandershibisty 0.3.1                      # every image as :0.3.1
+node dockerhub.mjs alexandershibisty 0.3.1 pages forms --build  # build two, then push them
+node dockerhub.mjs alexandershibisty 0.3.1 --latest --dry       # :latest too; only show the commands
 ```
 
 Services: `dashboard auth pages files forms nginx mail postgres`. The repositories are made

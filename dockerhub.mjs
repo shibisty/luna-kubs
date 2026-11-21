@@ -5,9 +5,9 @@
  *
  *   node dockerhub.mjs <namespace> <tag> [service...]  tag and push (all services without names)
  *
- *   e.g.  node dockerhub.mjs shibisty 0.3.1                 every image as :0.3.1
- *         node dockerhub.mjs shibisty 0.3.1 pages forms     two of them
- *         node dockerhub.mjs shibisty 0.3.1 --build --latest
+ *   e.g.  node dockerhub.mjs alexandershibisty 0.3.1                 every image as :0.3.1
+ *         node dockerhub.mjs alexandershibisty 0.3.1 pages forms     two of them
+ *         node dockerhub.mjs alexandershibisty 0.3.1 --build --latest
  *
  * Services: dashboard auth pages files forms nginx mail postgres
  *   (postgres is always :18, the PostgreSQL version it is built on).
