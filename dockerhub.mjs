@@ -12,9 +12,15 @@
  * Services: dashboard auth pages files forms nginx mail postgres
  *   (postgres is always :18, the PostgreSQL version it is built on).
  *
+ *   node dockerhub.mjs <namespace> --readme [service...]   only the repositories' pages
+ *
  * Flags:
  *   --build     docker compose build those services first
  *   --latest    push :latest too
+ *   --readme    also set each repository's description and overview on Docker Hub
+ *               from docker/hub/<repository>.short and .md; needs DOCKERHUB_TOKEN (a
+ *               personal access token, Read & Write) and DOCKERHUB_USERNAME (default:
+ *               the namespace)
  *   --dry       only show what would be done
  *
  * First: docker login (as <namespace>, or an account that can push to it).
@@ -26,7 +32,8 @@
  * No dependencies, Node 18+. Works in Windows (cmd/PowerShell) and in bash.
  */
 import { spawnSync } from 'node:child_process';
-import { dirname } from 'node:path';
+import { readFileSync, existsSync } from 'node:fs';
+import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = dirname(fileURLToPath(import.meta.url));
@@ -49,17 +56,22 @@ const [namespace, tag, ...names] = args.filter((a) => !a.startsWith('--'));
 const DRY = flags.has('--dry');
 
 const usage = () => {
-  console.error('usage: node dockerhub.mjs <namespace> <tag> [service...] [--build] [--latest] [--dry]');
+  console.error('usage: node dockerhub.mjs <namespace> <tag> [service...] [--build] [--latest] [--readme] [--dry]');
+  console.error('       node dockerhub.mjs <namespace> --readme [service...] [--dry]');
   console.error('services: ' + Object.keys(SERVICES).join(' '));
   process.exit(2);
 };
-for (const f of flags) if (!['--build', '--latest', '--dry'].includes(f)) usage();
-if (!namespace || !tag) usage();
+for (const f of flags) if (!['--build', '--latest', '--dry', '--readme'].includes(f)) usage();
+// --readme without a tag: the first name after the namespace is a service.
+const README_ONLY = flags.has('--readme') && !!tag && !!SERVICES[tag.replace(/^luna-/, '')];
+if (README_ONLY) names.unshift(tag);
+const PUSH = !!tag && !README_ONLY;
+if (!namespace || (!tag && !flags.has('--readme'))) usage();
 if (!/^[a-z0-9]+(?:[._-][a-z0-9]+)*$/.test(namespace)) {
   console.error(`dockerhub: "${namespace}" is not a Docker Hub namespace (lowercase letters, digits, . _ -)`);
   process.exit(2);
 }
-if (!/^[\w][\w.-]{0,127}$/.test(tag)) {
+if (!README_ONLY && tag && !/^[\w][\w.-]{0,127}$/.test(tag)) {
   console.error(`dockerhub: "${tag}" is not a valid tag`);
   process.exit(2);
 }
@@ -81,19 +93,19 @@ function docker(cmdArgs, { quiet = false } = {}) {
   return r.status;
 }
 
-if (docker(['version'], { quiet: true }) !== 0) {
+if (PUSH && docker(['version'], { quiet: true }) !== 0) {
   console.error('dockerhub: docker is not running');
   process.exit(1);
 }
 
-if (flags.has('--build')) {
+if (PUSH && flags.has('--build')) {
   console.log('=== docker compose build');
   if (docker(['compose', 'build', ...chosen.map((n) => SERVICES[n].compose)]) !== 0) process.exit(1);
 }
 
 const pushed = [];
 const failed = [];
-for (const n of chosen) {
+for (const n of PUSH ? chosen : []) {
   const s = SERVICES[n];
   console.log(`=== ${n}`);
   if (!DRY && docker(['image', 'inspect', s.image], { quiet: true }) !== 0) {
@@ -113,6 +125,60 @@ for (const n of chosen) {
     pushed.push(dst);
   }
   if (!ok) failed.push(n);
+}
+
+// The repositories' pages on Docker Hub: the short description and the overview.
+if (flags.has('--readme')) {
+  const user = process.env.DOCKERHUB_USERNAME || namespace;
+  const secret = process.env.DOCKERHUB_TOKEN;
+  if (!secret && !DRY) {
+    console.error('dockerhub: --readme needs DOCKERHUB_TOKEN (a personal access token, Read & Write)');
+    process.exit(1);
+  }
+  let token = null;
+  if (!DRY) {
+    let r = await fetch('https://hub.docker.com/v2/auth/token', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ identifier: user, secret }),
+    });
+    if (r.ok) token = (await r.json()).access_token;
+    else {
+      r = await fetch('https://hub.docker.com/v2/users/login', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username: user, password: secret }),
+      });
+      if (r.ok) token = (await r.json()).token;
+    }
+    if (!token) {
+      console.error(`dockerhub: Docker Hub did not accept ${user}'s token (HTTP ${r.status})`);
+      process.exit(1);
+    }
+  }
+  for (const n of chosen) {
+    const repo = SERVICES[n].repo;
+    const md = join(root, 'docker', 'hub', `${repo}.md`);
+    const short = join(root, 'docker', 'hub', `${repo}.short`);
+    if (!existsSync(md)) {
+      console.log(`  ${repo}: no docker/hub/${repo}.md; skipped`);
+      continue;
+    }
+    const body = {
+      full_description: readFileSync(md, 'utf8').replace(/\r\n/g, '\n').slice(0, 25000),
+      ...(existsSync(short) ? { description: readFileSync(short, 'utf8').trim().slice(0, 100) } : {}),
+    };
+    console.log(`  readme ${namespace}/${repo}`);
+    if (DRY) continue;
+    const r = await fetch(`https://hub.docker.com/v2/repositories/${namespace}/${repo}/`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify(body),
+    });
+    if (r.ok) pushed.push(`${namespace}/${repo} (overview)`);
+    else {
+      console.log(`  ${repo}: HTTP ${r.status} ${(await r.text()).slice(0, 200)}`);
+      failed.push(`${n} (overview)`);
+    }
+  }
 }
 
 console.log('');

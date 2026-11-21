@@ -152,7 +152,17 @@ node dockerhub.mjs alexandershibisty 0.3.1 --latest --dry       # :latest too; o
 ```
 
 Services: `dashboard auth pages files forms nginx mail postgres`. The repositories are made
-public on the first push. The images are of the machine's architecture (amd64); the
+public on the first push.
+
+Each repository's page on Docker Hub (its short description and overview) comes from
+`docker/hub/<repository>.short` and `.md`; `--readme` sets them, with a personal access token
+(Read & Write):
+
+```powershell
+$env:DOCKERHUB_TOKEN = "dckr_pat_…"
+node dockerhub.mjs alexandershibisty --readme              # every repository's page
+node dockerhub.mjs alexandershibisty 0.3.1 pages --readme  # push and set the page
+``` The images are of the machine's architecture (amd64); the
 DigitalOcean registry keeps its own copies (`k8s/do/push.bat`).
 
 ## Tests
