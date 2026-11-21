@@ -156,7 +156,7 @@ public on the first push.
 
 Each repository's page on Docker Hub (its short description and overview) comes from
 `docker/hub/<repository>.short` and `.md`; `--readme` sets them, with a personal access token
-(Read & Write):
+that has **Read, Write, Delete** (Read & Write is enough to push, not to change a repository):
 
 ```powershell
 $env:DOCKERHUB_TOKEN = "dckr_pat_…"

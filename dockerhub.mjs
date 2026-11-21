@@ -19,8 +19,8 @@
  *   --latest    push :latest too
  *   --readme    also set each repository's description and overview on Docker Hub
  *               from docker/hub/<repository>.short and .md; needs DOCKERHUB_TOKEN (a
- *               personal access token, Read & Write) and DOCKERHUB_USERNAME (default:
- *               the namespace)
+ *               personal access token with "Read, Write, Delete": changing a
+ *               repository's page needs it) and DOCKERHUB_USERNAME (default: the namespace)
  *   --dry       only show what would be done
  *
  * First: docker login (as <namespace>, or an account that can push to it).
@@ -176,6 +176,8 @@ if (flags.has('--readme')) {
     if (r.ok) pushed.push(`${namespace}/${repo} (overview)`);
     else {
       console.log(`  ${repo}: HTTP ${r.status} ${(await r.text()).slice(0, 200)}`);
+      if (r.status === 403) console.log('    the token cannot change repositories: Docker Hub wants a personal access token with "Read, Write, Delete"');
+      if (r.status === 404) console.log('    no such repository yet: push its image first');
       failed.push(`${n} (overview)`);
     }
   }
@@ -184,6 +186,7 @@ if (flags.has('--readme')) {
 console.log('');
 if (pushed.length) console.log(`${DRY ? 'Would push' : 'Pushed'}:\n  ${pushed.join('\n  ')}`);
 if (failed.length) {
-  console.log(`Not pushed: ${failed.join(', ')}${DRY ? '' : ' (docker login? the image built?)'}`);
+  const images = failed.filter((f) => !f.endsWith('(overview)'));
+  console.log(`Not done: ${failed.join(', ')}${DRY || !images.length ? '' : ' (images: docker login? built?)'}`);
   process.exit(1);
 }
