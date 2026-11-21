@@ -139,6 +139,22 @@ node repos.mjs pull                         --ff-only here, then in every submod
 `--root` is added), `--no-root` / `--root-only` the other way round. `commit` here takes every
 change of this repository, the submodules' new commits included.
 
+## Images on Docker Hub
+
+`dockerhub.mjs` tags the images docker compose builds and pushes them to Docker Hub, one
+repository per service (`<namespace>/luna-dashboard`, `…/luna-pages`, …; postgres is always `:18`):
+
+```sh
+docker login
+node dockerhub.mjs shibisty 0.3.1                      # every image as :0.3.1
+node dockerhub.mjs shibisty 0.3.1 pages forms --build  # build two, then push them
+node dockerhub.mjs shibisty 0.3.1 --latest --dry       # :latest too; only show the commands
+```
+
+Services: `dashboard auth pages files forms nginx mail postgres`. The repositories are made
+public on the first push. The images are of the machine's architecture (amd64); the
+DigitalOcean registry keeps its own copies (`k8s/do/push.bat`).
+
 ## Tests
 
 ```bash
