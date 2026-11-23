@@ -22,7 +22,7 @@ resources:
 images:
   - name: luna-dashboard
     newName: registry.digitalocean.com/lunaregistry/luna
-    newTag: "dashboard-0.5.1"
+    newTag: "dashboard-0.5.2"
   - name: luna-auth
     newName: registry.digitalocean.com/lunaregistry/luna
     newTag: "auth-0.1.0"
