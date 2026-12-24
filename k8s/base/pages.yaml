@@ -56,6 +56,12 @@ spec:
             # Published forms post to luna-forms and load its runtime.js.
             - name: PAGES_FORMS_URL
               value: https://forms.luna.local
+            # Pages only for signed-in visitors: luna-auth checks the visitors' tokens.
+            - name: LUNA_AUTH_URL
+              value: http://luna-auth:8080
+            - name: LUNA_AUTH_TOKEN
+              valueFrom:
+                secretKeyRef: {name: luna-secrets, key: LUNA_SERVICE_TOKEN}
           securityContext: &containerSecurity
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true

@@ -1,3 +1,4 @@
 settings.env
 secrets.env
 cloudflare.env
+vault.env

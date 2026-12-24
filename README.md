@@ -11,6 +11,7 @@ application then uses Luna's services with those keys.
 | [luna-pages](luna-pages) | A small CMS per application: a site, layouts, templates with typed fields, and pages (free ones built in GrapesJS, or entries that fill a template); drafts behind an editor API, published and rendered as sanitized HTML. |
 | [luna-files](luna-files) | A small drive per application: folders and files in DigitalOcean Spaces, uploads through the API or presigned straight to Spaces, public CDN links and signed links for private files, a quota per application. |
 | [luna-forms](luna-forms) | The forms of the applications' sites (made in the page editor with grapesjs-forms): their schema, the public endpoint sites post to (validated like the editor does, a honeypot, rate limits), the submissions, and the files visitors send (private, in luna-files). |
+| [luna-vault](luna-vault) | Passwords, API keys and connection data of the applications, encrypted (AES-256-GCM; data keys wrapped by a master key or sealed to their members with X25519; a vault passphrase per developer through Argon2id), with an append-only, hash-chained audit log. Internal only: the dashboard's Vault section. |
 
 Shared code and tools:
 
@@ -48,7 +49,7 @@ works only from the application's allowed origins and only with
 ## Layout
 
 ```
-luna-dashboard/  luna-auth/  luna-pages/  luna-files/  luna-forms/  luna-keys/  luna-cli/   the workspace (submodules)
+luna-dashboard/  luna-auth/  luna-pages/  luna-files/  luna-forms/  luna-vault/  luna-keys/  luna-cli/   the workspace (submodules)
 docker/app.Dockerfile      one image recipe for every service
 docker-compose.yml         the local stack
 nginx/                     the edge: TLS, the service hosts
@@ -114,7 +115,8 @@ gtr dev                                      # rebuilds and restarts on change
 ```
 
 The same for luna-auth, luna-pages, luna-files and luna-forms, whose `LUNA_DASHBOARD_TOKEN` must be one of the
-dashboard's `LUNA_SERVICE_TOKENS`. Each service's README has the rest.
+dashboard's `LUNA_SERVICE_TOKENS`. luna-vault takes its own token instead (`VAULT_DASHBOARD_TOKEN`, the
+dashboard's `LUNA_VAULT_TOKEN`) and its master keys (`VAULT_MASTER_KEYS`). Each service's README has the rest.
 
 ### Kubernetes
 

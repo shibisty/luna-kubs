@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Every repository of the Luna workspace at once: the submodules (luna-auth,
- * luna-dashboard, luna-pages, luna-files, luna-forms, luna-keys, luna-cli —
+ * luna-dashboard, luna-pages, luna-files, luna-forms, luna-vault, luna-keys, luna-cli —
  * from .gitmodules) and this repository, which records which of their
  * commits go together.
  *

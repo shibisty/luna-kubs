@@ -40,6 +40,7 @@ COPY luna-auth/ luna-auth/
 COPY luna-pages/ luna-pages/
 COPY luna-files/ luna-files/
 COPY luna-forms/ luna-forms/
+COPY luna-vault/ luna-vault/
 ARG SERVICE
 ARG TARGETOS=linux
 ARG TARGETARCH=amd64

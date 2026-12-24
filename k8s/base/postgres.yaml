@@ -62,6 +62,9 @@ spec:
             - name: FORMS_DB_PASSWORD
               valueFrom:
                 secretKeyRef: {name: luna-secrets, key: FORMS_DB_PASSWORD}
+            - name: VAULT_DB_PASSWORD
+              valueFrom:
+                secretKeyRef: {name: luna-secrets, key: VAULT_DB_PASSWORD}
           readinessProbe:
             exec:
               command: ["pg_isready", "-U", "auth", "-d", "auth_db"]

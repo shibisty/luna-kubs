@@ -15,6 +15,7 @@ spec:
         - podSelector: {matchLabels: {app: luna-pages}}
         - podSelector: {matchLabels: {app: luna-files}}
         - podSelector: {matchLabels: {app: luna-forms}}
+        - podSelector: {matchLabels: {app: luna-vault}}
       ports:
         - port: 5432
 ---
@@ -47,9 +48,11 @@ spec:
   policyTypes: ["Ingress"]
   ingress:
     - from:
-        # nginx (the public API) and the dashboard (the internal API).
+        # nginx (the public API), the dashboard (the internal API) and luna-pages
+        # (it checks the access tokens of a site's visitors).
         - podSelector: {matchLabels: {app: luna-nginx}}
         - podSelector: {matchLabels: {app: luna-dashboard}}
+        - podSelector: {matchLabels: {app: luna-pages}}
       ports:
         - port: 8080
 ---
@@ -100,6 +103,21 @@ spec:
         # nginx (the sites' submissions, the public API) and the dashboard
         # (the internal forms API).
         - podSelector: {matchLabels: {app: luna-nginx}}
+        - podSelector: {matchLabels: {app: luna-dashboard}}
+      ports:
+        - port: 8080
+---
+# luna-vault: only the dashboard (the Vault section), never nginx.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: luna-vault
+spec:
+  podSelector:
+    matchLabels: {app: luna-vault}
+  policyTypes: ["Ingress"]
+  ingress:
+    - from:
         - podSelector: {matchLabels: {app: luna-dashboard}}
       ports:
         - port: 8080

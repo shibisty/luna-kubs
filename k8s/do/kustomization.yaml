@@ -22,7 +22,7 @@ resources:
 images:
   - name: luna-dashboard
     newName: registry.digitalocean.com/lunaregistry/luna
-    newTag: "dashboard-0.6.0"
+    newTag: "dashboard-0.8.0"
   - name: luna-auth
     newName: registry.digitalocean.com/lunaregistry/luna
     newTag: "auth-0.1.0"
@@ -35,6 +35,9 @@ images:
   - name: luna-forms
     newName: registry.digitalocean.com/lunaregistry/luna
     newTag: "forms-0.1.0"
+  - name: luna-vault
+    newName: registry.digitalocean.com/lunaregistry/luna
+    newTag: "vault-0.1.0"
   - name: luna-nginx
     newName: registry.digitalocean.com/lunaregistry/luna
     newTag: "nginx-0.1.1"
@@ -74,6 +77,10 @@ secretGenerator:
   - name: luna-secrets
     envs:
       - secrets.env
+  # luna-vault's master keys: a Secret of their own (vault.env, git-ignored).
+  - name: luna-vault-keys
+    envs:
+      - vault.env
   # Referenced by the Issuers by name (kustomize does not rewrite
   # cert-manager's references), so no hash suffix.
   - name: cloudflare-dns
@@ -171,6 +178,7 @@ patches:
               - name: luna-dashboard
                 env:
                   - {name: GOOGLE_ANALYTICS_ID, valueFrom: {configMapKeyRef: {name: luna-settings, key: GOOGLE_ANALYTICS_ID, optional: true}}}
+                  - {name: GOOGLE_TAG_MANAGER_ID, valueFrom: {configMapKeyRef: {name: luna-settings, key: GOOGLE_TAG_MANAGER_ID, optional: true}}}
                   - {name: LEGAL_OPERATOR, valueFrom: {configMapKeyRef: {name: luna-settings, key: LEGAL_OPERATOR, optional: true}}}
                   - {name: LEGAL_EMAIL, valueFrom: {configMapKeyRef: {name: luna-settings, key: LEGAL_EMAIL, optional: true}}}
 

@@ -10,7 +10,9 @@
 # luna-auth's; luna-pages and luna-files check keys the same way; nginx exposes
 # no /internal/. luna-files keeps the bytes in the files-data volume unless
 # FILES_STORAGE=s3 (Spaces) is set in .env. luna-forms keeps what visitors
-# send through the sites' forms; their files go to luna-files.
+# send through the sites' forms; their files go to luna-files. luna-vault
+# keeps passwords and API keys encrypted: no public host, only the dashboard
+# calls it; its master keys come from VAULT_MASTER_KEYS in .env.
 
 x-app-build: &app-build
   context: .
@@ -43,6 +45,9 @@ x-dashboard-env: &dashboard-env
   # The editor's forms and the submissions pages call luna-forms' internal API.
   LUNA_FORMS_URL: http://luna-forms:8080
   LUNA_FORMS_TOKEN: ${LUNA_SERVICE_TOKEN}
+  # The Vault section calls luna-vault's internal API with its own token.
+  LUNA_VAULT_URL: http://luna-vault:8080
+  LUNA_VAULT_TOKEN: ${VAULT_DASHBOARD_TOKEN:?set VAULT_DASHBOARD_TOKEN in .env (luna-cli key:generate --name VAULT_DASHBOARD_TOKEN)}
 
 x-auth-env: &auth-env
   APP_NAME: luna-auth
@@ -75,6 +80,9 @@ x-pages-env: &pages-env
   LUNA_DASHBOARD_TOKEN: ${LUNA_SERVICE_TOKEN:?set LUNA_SERVICE_TOKEN in .env}
   # Published forms post to luna-forms (and load its runtime.js from there).
   PAGES_FORMS_URL: https://${FORMS_DOMAIN:-forms.luna.local}
+  # Pages only for signed-in visitors: luna-auth checks the visitors' tokens.
+  LUNA_AUTH_URL: http://luna-auth:8080
+  LUNA_AUTH_TOKEN: ${LUNA_SERVICE_TOKEN:?set LUNA_SERVICE_TOKEN in .env}
 
 x-files-env: &files-env
   APP_NAME: luna-files
@@ -120,12 +128,26 @@ x-forms-env: &forms-env
   LUNA_FILES_URL: http://luna-files:8080
   LUNA_FILES_TOKEN: ${LUNA_SERVICE_TOKEN}
 
+x-vault-env: &vault-env
+  APP_NAME: luna-vault
+  APP_ENV: ${APP_ENV:-local}
+  APP_URL: http://luna-vault:8080
+  HTTP_ADDR: ":8080"
+  API_DOCS: "true"
+  DB_DRIVER: postgres
+  DATABASE_DSN: postgres://vault_service:${VAULT_DB_PASSWORD:-vault_password}@postgres:5432/vault_db?sslmode=require
+  # The master keys (go run . vault:new-master-key in luna-vault); never in the database.
+  VAULT_MASTER_KEYS: ${VAULT_MASTER_KEYS:?set VAULT_MASTER_KEYS in .env (in luna-vault, go run . vault:new-master-key v1)}
+  VAULT_MASTER_KEY_ACTIVE: ${VAULT_MASTER_KEY_ACTIVE:-}
+  VAULT_DASHBOARD_TOKEN: ${VAULT_DASHBOARD_TOKEN:?set VAULT_DASHBOARD_TOKEN in .env}
+
 x-db-passwords: &db-passwords
   AUTH_DB_PASSWORD: ${AUTH_DB_PASSWORD:-auth_password}
   DASHBOARD_DB_PASSWORD: ${DASHBOARD_DB_PASSWORD:-dashboard_password}
   PAGES_DB_PASSWORD: ${PAGES_DB_PASSWORD:-pages_password}
   FILES_DB_PASSWORD: ${FILES_DB_PASSWORD:-files_password}
   FORMS_DB_PASSWORD: ${FORMS_DB_PASSWORD:-forms_password}
+  VAULT_DB_PASSWORD: ${VAULT_DB_PASSWORD:-vault_password}
 
 services:
   certbot-init:
@@ -359,6 +381,36 @@ services:
         condition: service_completed_successfully
       luna-dashboard:
         condition: service_healthy
+    networks:
+      - luna-net
+
+  luna-vault-migrate:
+    image: luna-vault:local
+    pull_policy: never
+    command: ["migrate"]
+    restart: "no"
+    healthcheck:
+      disable: true
+    environment: *vault-env
+    depends_on:
+      postgres-init:
+        condition: service_completed_successfully
+    networks:
+      - luna-net
+
+  # No ports and no nginx site: only the dashboard reaches it, over luna-net.
+  luna-vault:
+    build:
+      <<: *app-build
+      args:
+        SERVICE: luna-vault
+    image: luna-vault:local
+    container_name: luna-vault
+    restart: unless-stopped
+    environment: *vault-env
+    depends_on:
+      luna-vault-migrate:
+        condition: service_completed_successfully
     networks:
       - luna-net
 

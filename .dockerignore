@@ -10,6 +10,7 @@
 !luna-pages/
 !luna-files/
 !luna-forms/
+!luna-vault/
 
 # Never: local secrets, build output, generated module files.
 **/.env

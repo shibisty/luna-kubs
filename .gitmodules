@@ -19,3 +19,6 @@
 [submodule "luna-forms"]
 	path = luna-forms
 	url = https://github.com/shibisty/luna-forms.git
+[submodule "luna-vault"]
+	path = luna-vault
+	url = https://github.com/shibisty/luna-vault.git

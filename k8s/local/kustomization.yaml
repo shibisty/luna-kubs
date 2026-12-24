@@ -36,6 +36,10 @@ secretGenerator:
   - name: luna-secrets
     envs:
       - secrets.env
+  # luna-vault's master keys: a Secret of their own (vault.env, git-ignored).
+  - name: luna-vault-keys
+    envs:
+      - vault.env
 patches:
   # luna-files keeps the bytes on a volume, signs its links with the service token.
   - target: {kind: Deployment, name: luna-files}

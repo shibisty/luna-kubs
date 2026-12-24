@@ -5,3 +5,6 @@ gtr_modules/
 go.work
 go.work.sum
 go.mod
+
+# luna.ps1 test
+test-results.log

@@ -45,6 +45,7 @@ const SERVICES = {
   pages: { image: 'luna-pages:local', compose: 'luna-pages', repo: 'luna-pages' },
   files: { image: 'luna-files:local', compose: 'luna-files', repo: 'luna-files' },
   forms: { image: 'luna-forms:local', compose: 'luna-forms', repo: 'luna-forms' },
+  vault: { image: 'luna-vault:local', compose: 'luna-vault', repo: 'luna-vault' },
   nginx: { image: 'luna-nginx:local', compose: 'nginx', repo: 'luna-nginx' },
   mail: { image: 'luna-mail:latest', compose: 'mail', repo: 'luna-mail' },
   postgres: { image: 'luna-postgres:18', compose: 'postgres', repo: 'luna-postgres', fixedTag: '18' },

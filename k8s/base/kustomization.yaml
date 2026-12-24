@@ -15,6 +15,7 @@ resources:
   - pages.yaml
   - files.yaml
   - forms.yaml
+  - vault.yaml
   - networkpolicy.yaml
 configMapGenerator:
   - name: luna-config
@@ -26,4 +27,5 @@ configMapGenerator:
       - LUNA_PAGES_URL=http://luna-pages:8080
       - LUNA_FILES_URL=http://luna-files:8080
       - LUNA_FORMS_URL=http://luna-forms:8080
+      - LUNA_VAULT_URL=http://luna-vault:8080
       - FILES_STORAGE=s3
